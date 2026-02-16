@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  app:
+    image: isomeet:latest
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:5432/isomeet
+      - NEXTAUTH_URL=https://isomeet.pelg.com.br
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+    volumes:
+      - isomeet_uploads:/app/uploads
+    networks:
+      - network_public
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.isomeet.rule=Host(`isomeet.pelg.com.br`)
+        - traefik.http.routers.isomeet.entrypoints=websecure
+        - traefik.http.routers.isomeet.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.isomeet.service=isomeet
+        - traefik.http.services.isomeet.loadbalancer.server.port=3000
+
+volumes:
+  isomeet_uploads:
+
+networks:
+  network_public:
+    external: true
